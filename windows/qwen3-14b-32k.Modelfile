@@ -1,0 +1,7 @@
+# qwen3:14b with a 32k context window, for agent tools (opencode).
+#   ollama create qwen3:14b-32k -f windows\qwen3-14b-32k.Modelfile
+# Needs OLLAMA_FLASH_ATTENTION=1 and OLLAMA_KV_CACHE_TYPE=q8_0 (see ollama-env.ps1). Even so, with the
+# desktop holding ~1.6 GB of VRAM, ~16% spills to CPU: ~22 tok/s vs ~64 for a 16k build (100% GPU).
+# 16k variant: same file with num_ctx 16384, tag qwen3:14b-16k.
+FROM qwen3:14b
+PARAMETER num_ctx 32768

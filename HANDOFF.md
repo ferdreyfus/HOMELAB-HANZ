@@ -2,22 +2,47 @@
 
 **Host:** `HANZ` — Ryzen 5 5600X, 32 GB, RTX 3080 Ti 12 GB, Windows 11 Pro 10.0.26200.
 **Tailnet:** `hanz` = **`100.91.105.67`**, unattended mode. NAS `nasty` = `100.83.67.9`, Mac = `100.85.120.21`.
-**LAN:** `192.168.68.60/22`, Wi-Fi, DHCP (not reserved). Do not hardcode it.
+**LAN (new house, since 2026-11-24):** Wi-Fi `casa-kali`, same Deco, so still `192.168.68.0/22`. HANZ is
+`192.168.68.57` (DHCP, not reserved), `nasty` is `.20`. ⚠️ **HANZ's Wi-Fi is weak**: 40% signal, 1.5–6 MB/s,
+300 ms pings under load (the 250 GB `F:` copy took 8 h). Cable it for any bulk transfer. Use the tailnet
+name/IP only; never hardcode the LAN address.
+**Not on the tailnet yet:** MacBook Air, Steam Deck.
 
 ---
 
-## Current state — 2026-11-09
+## Current state — 2026-11-27
 
 | | |
 |---|---|
-| Tailscale | ✅ 1.104.5, `--unattended`, **direct** path to `nasty` (21 ms via `192.168.68.20:41641`) |
-| Ollama | ✅ 0.40.15, native Windows, listening `:11434` |
-| Ollama firewall | ✅ allow `100.64.0.0/10`, block RFC1918 — **verified from `nasty`**: tailnet `200`, LAN `000` |
-| HANZ → NAS SSH | ✅ `ssh nasty@100.83.67.9` works (Tailscale SSH, no key needed) |
-| NAS → HANZ SSH | ❌ not set up |
-| SVM / WSL2 | ❌ SVM disabled in BIOS — WSL2 Ubuntu cannot start |
-| Ethernet / WoL | ⏸ deferred by decision — **the NAS cannot wake this box** |
-| Bazzite | ⏸ not installed; target disk is the 860 EVO (Disk 1, `O:`, empty) |
+| Tailscale | ✅ 1.104.5, `--unattended` (comes up before login). Path to `nasty` is **direct** on the shared LAN |
+| Ollama | ✅ 0.40.16, native Windows, `:11434` — ⚠️ tray app, starts only at **user login** |
+| Ollama firewall | ✅ allow `100.64.0.0/10`, block RFC1918 — verified from `nasty`: tailnet `200`, LAN `000` |
+| HANZ → NAS SSH | ✅ `ssh nasty@100.83.67.9` (Tailscale SSH). ACL is `check` mode → browser re-auth **several times a day**. **Owner decided 2026-11-30: switch to `accept` for own devices** (admin console, not done yet) |
+| NAS → HANZ SSH | ⏳ NAS keypair created 2026-11-30 (`nasty:~/.ssh/id_ed25519`, comment `nasty->hanz`). `windows/40-week-setup.ps1` installs OpenSSH Server and authorizes it — **run elevated** |
+| SVM | ✅ back on (verified 2026-11-30: `VirtualizationFirmwareEnabled=True`, hypervisor present) |
+| WSL2 | ✅ `Ubuntu` starts (kernel 6.18.58). User `nando` (sudo) created 2026-11-30 and set as default in `/etc/wsl.conf` with systemd on. ⚠️ set its password: `wsl -u root passwd nando` |
+| Broken-path cleanup | ✅ 2026-11-11 via `windows/30-cleanup.ps1` (see below) |
+| Plex / Jellyfin | ✅ removed from HANZ (NAS is the only media server) |
+| Pagefile | ✅ system-managed on `C:` (set 11-12, active since the move reboot) |
+| Resizable BAR | ❌ still off on 2026-11-30 — BAR1 = 256 MiB. BIOS (Gigabyte): *Settings → IO Ports → Above 4G Decoding + Re-Size BAR*. Do it in the Bazzite BIOS visit |
+| Ollama boot task / vJoy | ⏳ `windows/40-week-setup.ps1` (elevated): Ollama as an AtStartup S4U task, tray Startup shortcut moved to `HomelabCleanupBackup`; vJoy uninstalled. Owner approved 2026-11-30 |
+| Power plan | ✅ Balanced (the BIOS reset left it on Power saver; changed 2026-11-30) |
+| GPU tuning | MSI Afterburner 4.6.6; AORUS ENGINE removed from Startup (shortcut in `HomelabCleanupBackup\startup-disabled`). Not finalised — see "GPU undervolt" |
+| opencode | ✅ 1.2.15 → `ollama/qwen3:14b-32k` (`~/.config/opencode/opencode.json`; old config `.bak-20261130`) |
+| Sleep on AC | ✅ Never (sleep and hibernate = 0) |
+| Ethernet / WoL | ⏸ deferred — **the NAS cannot wake this box** |
+| Bazzite | ⏸ not installed; target disk is the 860 EVO (`O:`, empty) |
+
+### Disks (2026-11-12, all SMART `Healthy`)
+
+| Letter | Disk | Use |
+|---|---|---|
+| `C:` | HS-SSD-FUTURE Lite 2 TB | OS, `C:\Installs`, `C:\SteamLibrary`, `C:\XboxGames` |
+| `G:` | AGI 1 TB `TerabithiaSSD` | `G:\SteamLibrary`, `G:\Games\GOG Games` |
+| `F:` | 850 EVO 250 GB `chunkyboilives` | archive of an old system disk — **copied + verified on NAS 2026-11-25**. Owner is wiping it (11-25) for the airgapped Debian laptop |
+| `O:` | 860 EVO M.2 500 GB `emdoctu` | empty, reserved for Bazzite |
+
+Drives `E:`, `H:`, `I:`, `J:` were removed — anything referencing them is stale.
 
 ## Run order (Windows)
 
@@ -26,14 +51,24 @@
 powershell -ExecutionPolicy Bypass -File windows\10-ollama.ps1
 # normal user — env vars, restarts Ollama
 powershell -ExecutionPolicy Bypass -File windows\ollama-env.ps1
+# elevated — dead-path cleanup. Report-only unless -Apply; backups + report in %USERPROFILE%\HomelabCleanupBackup
+powershell -ExecutionPolicy Bypass -File windows\30-cleanup.ps1 [-Apply]
 ```
 
-Verify from the NAS (expect a version, then `000`):
+Verify from the NAS (expect a version, then `000` — substitute the **current** LAN IP after the move):
 
 ```bash
 curl -s http://100.91.105.67:11434/api/version
-curl -s -m 5 -o /dev/null -w '%{http_code}\n' http://192.168.68.60:11434/api/version
+curl -s -m 5 -o /dev/null -w '%{http_code}\n' http://<hanz-lan-ip>:11434/api/version
 ```
+
+### Cleanup run 2026-11-11 (summary)
+
+Report: `C:\Users\NAndo\HomelabCleanupBackup\report-20261111-122000.txt` (+ rerun `-122536`).
+Removed dead `PYTHONHOME`, `NVM_SYMLINK`, 12 PATH entries; service `npggsvc`; 6 scheduled tasks;
+fixed the Captures shell folder; 28 shortcuts repointed, 51 deleted; 10 uninstall entries repointed,
+~53 removed; Plex + Jellyfin uninstalled (~8.7 GB); 703 firewall rules for missing programs removed
+(CSV + `netsh` export kept for undo).
 
 ## Benchmarks
 
@@ -41,14 +76,78 @@ curl -s -m 5 -o /dev/null -w '%{http_code}\n' http://192.168.68.60:11434/api/ver
 model, same script** on Bazzite before choosing the primary AI OS. Close games
 and Apollo streams first — VRAM in use skews the result.
 
+Windows baseline: `qwen3:14b` — **69 tok/s** gen, 10.2/12 GB VRAM, 100 % GPU (72 tok/s on driver 610.88, 11-29).
+
+### GPU undervolt (2026-11-30, RTX 3080 Ti, Gigabyte) — not finalised
+
+| `qwen3:14b` bench | tok/s | avg W | peak °C | avg MHz |
+|---|---|---|---|---|
+| Stock (370 W limit) | 72.2 | 332 | 82 | 1704 |
+| Power limit 75 % (278 W) | 65.3 | 272 | 73 | 1165 |
+| 75 % + curve 1800 MHz @ 875 mV | 64.2 | 274 | 74 | 1213 |
+
+LLM inference is memory-bound and power-capped: at 75 % the core sits ~725 mV, below the curve's flat
+point, so the curve does nothing for AI — only the power limit matters. The curve should help in games.
+Next: try 85 %, game-test 20–30 min, then save profile 1 and enable apply-at-startup. ⚠️ The current
+saved profile 1 is a broken early attempt (−250 offset) — overwrite it, don't load it.
+Idle fan sits at ~60 % at 45 °C — consider a custom fan curve.
+
+### Local models for agents
+
+`qwen3:14b-32k` (built from `windows/qwen3-14b-32k.Modelfile`) and `qwen3:14b-16k`. The desktop holds ~1.6 GB
+VRAM (dwm, Firefox, Steam), so 32k spills ~16 % to CPU: **~22 tok/s**; 16k is 100 % GPU, **~64 tok/s**.
+Closing Firefox/Steam frees ~1 GB.
+
 ---
 
 ## ⚠️ Known open items
 
-1. **Enable SVM** in BIOS (*Tweaker → Advanced CPU Settings → SVM Mode*). Needed for WSL2/Docker.
-2. **No Wake-on-LAN** until Ethernet is cabled. Until then, if HANZ sleeps, remote AI stops.
-   Decide: leave it on (set sleep to *Never* on AC) or accept that it is only available while in use.
-3. **NAS → HANZ SSH**: Windows OpenSSH server + the NAS's key (the NAS has no keypair yet — see HOMELAB-NAS HANDOFF).
-4. **Router on the NAS**: `stacks/ai/` (LiteLLM + Open WebUI) belongs in HOMELAB-NAS. Point it at `hanz:11434`.
-5. **Ollama has no auth.** The firewall is the only control. Never route `:11434` through cloudflared;
-   expose AI publicly, if ever, only via LiteLLM/Open WebUI with keys.
+1. **SVM is off → no WSL** (see state table). Needed for the game-build toolchain below. BIOS:
+   ✅ Fixed by 2026-11-30. For next time, the board is a Gigabyte X570 AORUS PRO WIFI:
+   *Tweaker → Advanced CPU Settings → SVM Mode = Enabled* (the old "MSI / OC" path here was wrong).
+2. **Ollama only runs after login.** Per-user tray app (Startup-folder shortcut). After a reboot — including
+   Windows Update restarts, like the one on 2026-11-12 — remote AI is down until someone signs in. Fix:
+   a Task Scheduler `ollama serve` at boot, and drop the tray app. Needed before the NAS router depends on HANZ.
+   Ollama also **self-updates on restart** (API down ~60 s).
+3. **`F:` archive → NAS.** ✅ Copied 2026-11-24/25 to `nasty:/srv/media/Archive/hanz-F/` (tar over Tailscale SSH,
+   8 h 17 m on Wi-Fi, because WSL was down). **Verified:** the SHA-256 lists of all 195,348 files are identical.
+   Lists: `nasty:/srv/media/Archive/hanz-F.sha256` and `%USERPROFILE%\HomelabCleanupBackup\F-*.sha256`.
+   The owner said (11-25) they would wipe it after checking `F:\Blockchains` for wallet files; confirm it's done
+   and that it went to the airgapped laptop.
+4. **Steam libraries.** Steam was reinstalled at `C:\Program Files (x86)\Valve`; add `C:\SteamLibrary` and
+   `G:\SteamLibrary` in Steam → Settings → Storage.
+5. **Xbox / Store install location** → `C:` (Settings → System → Storage → *Where new content is saved*, and
+   Xbox app → Settings → Install options → `C:\XboxGames`). `O:` will be wiped for Bazzite. Confirm it is done.
+6. **vJoy device in Error state** (`vjoy 514` in the System log every boot). Reinstall vJoy if a game or
+   DS4Windows setup needs it; otherwise uninstall it.
+7. **Resizable BAR is off** (see state table). A gaming gain only; it does not affect Ollama.
+8. **No Wake-on-LAN** until Ethernet is cabled. Sleep is already *Never* on AC.
+9. **NAS → HANZ SSH**: Windows OpenSSH server + the NAS's key (the NAS has no keypair yet — see HOMELAB-NAS HANDOFF).
+10. **Router on the NAS**: `stacks/ai/` (LiteLLM + Open WebUI) belongs in HOMELAB-NAS. Point it at `hanz:11434`.
+11. **Ollama has no auth.** The firewall is the only control. Never route `:11434` through cloudflared;
+    expose AI publicly, if ever, only via LiteLLM/Open WebUI with keys.
+12. **Game builds → Steam Deck** (asked 2026-11-24, not started). Pick a language/engine first, then install the
+    toolchain (needs WSL → item 1), and choose a transfer path: Steam Deck on the tailnet + `scp`/Syncthing, or
+    the existing Samba share on `nasty` (see HOMELAB-NAS "Sharing a directory to the Steam Deck").
+13. **Add the MacBook Air and the Steam Deck to Tailscale.** Neither is on the tailnet yet.
+
+### Done in the 2026-11-24 → 27 session (rest is in the NAS handoff)
+
+- Reconnected after the move: tailnet up, Ollama firewall re-verified from `nasty` (tailnet 200, LAN 000).
+- `F:` archived to `nasty` and SHA-256 verified (item 3).
+- NAS storage cleanup (AHS, old games, Switch/3DS ROM dedupe + consolidation, snapshot prune, 372 → 688 GiB
+  free) — recorded in `nas/HANDOFF.md` on `nasty`, "Pick up here — 2026-11-27".
+
+### Benign log noise (ignore)
+
+- `DistributedCOM 10010`, `Firewall 2042 Config Read Failed`, `Downloaded Maps Manager 7023`.
+- `Kernel-Boot 124 VSM not initialized` — only from before SVM was enabled (2026-11-09).
+- `Kernel-Power 41` on 2026-11-09 21:46 — the hard power-off during the BIOS/SVM change, not a fault.
+- `WindowsUpdateClient 20` `0x80246007` (NVIDIA/Logitech/LG driver downloads) — transient; WU retries.
+
+## After the move — checklist ✅ done 2026-11-24
+
+1. ✅ Signed in; Ollama up.
+2. ✅ Wi-Fi `casa-kali`; `nasty` online, direct path.
+3. ✅ `curl -s http://100.91.105.67:11434/api/version` from the NAS answers; LAN probe `000`.
+4. ✅ Same `192.168.68.0/22` LAN (the Deco moved too) — nothing needed changing.
