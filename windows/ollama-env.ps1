@@ -18,6 +18,16 @@ foreach ($k in $vars.Keys) {
   '{0} = {1}' -f $k, $vars[$k]
 }
 
-Get-Process 'ollama app', 'ollama' -ErrorAction SilentlyContinue | Stop-Process -Force
-Start-Sleep -Seconds 2
-Start-Process "$env:LOCALAPPDATA\Programs\Ollama\ollama app.exe"
+# Since 2026-11-30 Ollama runs as the boot task 'Homelab\Ollama serve' (40-week-setup.ps1), not the tray app.
+# The task (S4U, this user) reads these user variables when it starts, so restart the task to apply them.
+$task = Get-ScheduledTask -TaskPath '\Homelab\' -TaskName 'Ollama serve' -ErrorAction SilentlyContinue
+if ($task) {
+  Stop-ScheduledTask -InputObject $task
+  Get-Process 'ollama' -ErrorAction SilentlyContinue | Stop-Process -Force
+  Start-Sleep -Seconds 2
+  Start-ScheduledTask -InputObject $task
+} else {
+  Get-Process 'ollama app', 'ollama' -ErrorAction SilentlyContinue | Stop-Process -Force
+  Start-Sleep -Seconds 2
+  Start-Process "$env:LOCALAPPDATA\Programs\Ollama\ollama app.exe"
+}

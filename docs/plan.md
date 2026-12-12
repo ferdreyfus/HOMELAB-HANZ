@@ -46,8 +46,8 @@ Wake-on-LAN, so "HANZ is off" simply means LiteLLM falls through to the Mac.
 - [x] Ollama installed (0.40.15)
 - [ ] `windows/10-ollama.ps1` — tailnet-only listener + firewall
 - [ ] First model + baseline benchmark (`bench/bench.py`)
-- [ ] NAS: `stacks/ai/` in HOMELAB-NAS — LiteLLM + Open WebUI
-- [ ] Bot: `/ask`, `/gpu`
+- [~] NAS: `stacks/ai/` in HOMELAB-NAS — Open WebUI ✅ 2026-12-04 (https://nasty.tail7920e5.ts.net:8444); LiteLLM not yet
+- [~] Bot: `/ask` ✅ 2026-12-04 (also `/think`, `/new`, `/ai`, reply-to follow-ups); `/gpu` not yet
 
 ### 2 — Bazzite dual-boot
 - [ ] `bazzite-nvidia` on the 860 EVO (Disk 1, `O:`), its own ESP — Windows' bootloader untouched

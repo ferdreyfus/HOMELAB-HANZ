@@ -11,4 +11,9 @@ Live decisions and pending work for the homelab repos (HOMELAB-HANZ, HOMELAB-NAS
 - Hosts: HANZ Windows account is `FDPC` (`ssh FDPC@100.91.105.67`, LAN 192.168.68.57). NAS `nasty@100.83.67.9` (LAN 192.168.68.20).
   The tailnet has been dropping; on the home LAN, fall back to the LAN addresses.
 
-Ko Cup design draft: https://claude.ai/artifact/66TVvPgy8RLto5Nyn1EMWU
+Ko Cup is **built and live** (2026-12-09): repo `ferdreyfus/ko-wager`, owned by the MacBook Pro session. FreeCup on
+Ethereum mainnet at `0x0eAbBd8d6992663eb96cE663A0893373a20bACBB`. Read that repo's HANDOFF/README, not the old design
+draft (https://claude.ai/artifact/66TVvPgy8RLto5Nyn1EMWU, historical).
+
+Media pruning: follow `nas/docs/pruning-procedure.md` on nasty. Round-2 pick page:
+https://claude.ai/artifact/NM8scnTufRTa8b2H32pqEQ
